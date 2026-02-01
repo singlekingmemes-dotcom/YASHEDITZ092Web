@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yash Editz | Official Portfolio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #000; color: #fff; font-family: 'Inter', sans-serif; }
+        .card-shadow { box-shadow: 0 4px 15px rgba(255, 0, 0, 0.1); }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="bg-black text-white">
+    <nav class="p-4 border-b border-red-900/20 sticky top-0 bg-black/80 backdrop-blur-md z-50 flex justify-between items-center">
+        <div class="flex items-center gap-2">
+            <div id="display-logo" class="w-8 h-8 rounded-full border border-red-600 bg-center bg-cover" style="background-image: url('https://i.ibb.co/6R2M3Nf/361.jpg')"></div>
+            <span class="font-bold tracking-widest text-sm uppercase">YASH <span class="text-red-600">EDITZ</span></span>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="adminLogin()" id="adminBtn" class="bg-white text-black px-3 py-1 rounded text-[10px] font-bold uppercase">Admin Login</button>
+        </div>
+    </nav>
+
+    <header class="py-16 text-center px-4">
+        <h1 class="text-4xl font-black mb-2 uppercase italic">Yash Editz</h1>
+        <p class="text-gray-500 text-sm mb-6">Professional Video Editor & Content Creator</p>
+        <a href="https://www.instagram.com/yasheditz092" target="_blank" class="inline-block border border-red-600 text-red-600 px-6 py-2 rounded-full text-xs font-bold hover:bg-red-600 hover:text-white transition">Follow Instagram</a>
+    </header>
+
+    <main id="main-content" class="max-w-4xl mx-auto px-4 pb-20 space-y-12">
+        </main>
+
+    <div id="modal" class="fixed inset-0 bg-black/95 hidden z-[100] flex items-center justify-center p-6 overflow-y-auto">
+        <div class="bg-[#111] p-6 rounded-xl border border-red-600 w-full max-w-sm my-10">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-red-600 font-bold uppercase text-sm">Control Panel</h3>
+                <button onclick="closeModal()" class="text-white text-xl">&times;</button>
+            </div>
+            
+            <div class="mb-6 p-3 border border-gray-800 rounded">
+                <p class="text-[10px] text-gray-500 mb-2 uppercase">General Settings</p>
+                <input type="text" id="logoUrlInput" placeholder="New Logo Image Link" class="w-full p-2 bg-black border border-gray-800 rounded text-xs mb-2 outline-none">
+                <input type="text" id="waNumberInput" placeholder="WhatsApp Number (e.g. 919999999999)" class="w-full p-2 bg-black border border-gray-800 rounded text-xs mb-2 outline-none">
+                <button onclick="saveSettings()" class="w-full bg-blue-600 py-1 rounded text-[10px] font-bold">SAVE SETTINGS</button>
+            </div>
+
+            <form id="uploadForm" class="space-y-4">
+                <p class="text-[10px] text-gray-500 uppercase">Upload Video</p>
+                <input type="text" id="title" placeholder="Video Title" class="w-full p-3 bg-black border border-gray-800 rounded-lg text-sm outline-none focus:border-red-600" required>
+                <input type="url" id="link" placeholder="YouTube/Video Link" class="w-full p-3 bg-black border border-gray-800 rounded-lg text-sm outline-none focus:border-red-600" required>
+                <input type="url" id="thumbCustom" placeholder="Custom Thumbnail URL (Optional)" class="w-full p-3 bg-black border border-gray-800 rounded-lg text-sm outline-none focus:border-red-600">
+                <input type="text" id="price" placeholder="Price (₹)" class="w-full p-3 bg-black border border-gray-800 rounded-lg text-sm outline-none focus:border-red-600" required>
+                
+                <div class="flex gap-2">
+                    <select id="cat" class="flex-1 p-3 bg-black border border-gray-800 rounded-lg text-sm outline-none">
+                        </select>
+                    <button type="button" onclick="addNewCategory()" class="bg-gray-800 px-3 rounded text-xs">+</button>
+                </div>
+
+                <button type="submit" class="w-full bg-red-600 py-3 font-bold rounded-lg text-sm uppercase italic">Publish Video</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let isAdmin = false;
+        const PWD = "myloveammu092";
+        
+        // Data Structure
+        let db = JSON.parse(localStorage.getItem('yash_pro_db')) || {
+            logo: 'https://i.ibb.co/6R2M3Nf/361.jpg',
+            whatsapp: '910000000000',
+            categories: ['birthday', 'marriage', 'trending'],
+            videos: []
+        };
+
+        function adminLogin() {
+            if(!isAdmin) {
+                if(prompt("Admin Password?") === PWD) {
+                    isAdmin = true;
+                    document.getElementById('adminBtn').innerText = "ADMIN PANEL";
+                    document.getElementById('adminBtn').className = "bg-red-600 text-white px-3 py-1 rounded text-[10px] font-bold uppercase";
+                    render();
+                }
+            } else { 
+                document.getElementById('logoUrlInput').value = db.logo;
+                document.getElementById('waNumberInput').value = db.whatsapp;
+                updateCatDropdown();
+                document.getElementById('modal').classList.remove('hidden'); 
+            }
+        }
+
+        function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+
+        function saveSettings() {
+            db.logo = document.getElementById('logoUrlInput').value;
+            db.whatsapp = document.getElementById('waNumberInput').value;
+            save();
+            render();
+            alert("Settings Saved!");
+        }
+
+        function addNewCategory() {
+            let newCat = prompt("Enter New Folder Name:").toLowerCase().replace(/\s+/g, '-');
+            if(newCat && !db.categories.includes(newCat)) {
+                db.categories.push(newCat);
+                save();
+                updateCatDropdown();
+            }
+        }
+
+        function updateCatDropdown() {
+            let catSelect = document.getElementById('cat');
+            catSelect.innerHTML = db.categories.map(c => `<option value="${c}">${c.toUpperCase()}</option>`).join('');
+        }
+
+        function render() {
+            // Update Logo
+            document.getElementById('display-logo').style.backgroundImage = `url('${db.logo}')`;
+            
+            const container = document.getElementById('main-content');
+            container.innerHTML = '';
+
+            db.categories.forEach(cat => {
+                let catVids = db.videos.filter(v => v.cat === cat);
+                
+                let section = document.createElement('div');
+                section.innerHTML = `
+                    <h2 class="text-xs font-bold tracking-[0.2em] text-gray-500 mb-6 uppercase">● ${cat} Edits</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="cat-${cat}"></div>
+                `;
+                container.appendChild(section);
+
+                let grid = document.getElementById(`cat-${cat}`);
+                catVids.forEach((v, i) => {
+                    let vidId = v.link.includes('v=') ? v.link.split('v=')[1].split('&')[0] : '';
+                    let thumb = v.thumbCustom || (vidId ? `https://img.youtube.com/vi/${vidId}/mqdefault.jpg` : 'https://via.placeholder.com/400x225/111/ff0000?text=No+Preview');
+                    
+                    grid.innerHTML += `
+                    <div class="bg-[#0a0a0a] rounded-xl overflow-hidden border border-gray-900 card-shadow transition hover:border-red-600">
+                        <img src="${thumb}" class="w-full aspect-video object-cover opacity-80">
+                        <div class="p-5">
+                            <div class="flex justify-between items-start mb-4">
+                                <h4 class="font-bold uppercase text-sm tracking-tight">${v.title}</h4>
+                                <span class="text-red-600 font-black text-sm">₹${v.price}</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <a href="${v.link}" target="_blank" class="text-center border border-gray-800 py-2 rounded text-[10px] font-bold hover:bg-white hover:text-black transition uppercase">Preview</a>
+                                <a href="https://wa.me/${db.whatsapp}?text=Hi, I want to book this edit: ${v.title}" target="_blank" class="text-center bg-green-600 py-2 rounded text-[10px] font-bold uppercase italic">Book Now</a>
+                            </div>
+                            ${isAdmin ? `<button onclick="removeVid('${v.id}')" class="text-[9px] text-gray-700 mt-4 uppercase underline">Remove Post</button>` : ''}
+                        </div>
+                    </div>`;
+                });
+            });
+        }
+
+        document.getElementById('uploadForm').onsubmit = (e) => {
+            e.preventDefault();
+            db.videos.push({
+                id: Date.now().toString(),
+                title: document.getElementById('title').value,
+                link: document.getElementById('link').value,
+                thumbCustom: document.getElementById('thumbCustom').value,
+                price: document.getElementById('price').value,
+                cat: document.getElementById('cat').value
+            });
+            save(); render(); closeModal(); e.target.reset();
+        };
+
+        function removeVid(id) {
+            if(confirm('Delete this video?')) {
+                db.videos = db.videos.filter(v => v.id !== id);
+                save(); render();
+            }
+        }
+
+        function save() { localStorage.setItem('yash_pro_db', JSON.stringify(db)); }
+        
+        render();
+    </script>
+</body>
+</html>
